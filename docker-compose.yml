@@ -1,0 +1,53 @@
+version: "3.8"
+
+services:
+  pteahbay-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pteahbay-api
+    ports:
+      - "3780:8000"
+    volumes:
+      - ./:/app
+      - uploads_data:/app/uploads
+    environment:
+      - DATABASE_URL=postgresql://khmer_user:khmer_password@pteahbay-db:5432/khmer_food_db
+      - SECRET_KEY=${SECRET_KEY:-09d25e094faa6ca2556c818166b7a9563b93f7099f6f0f4caa6cf63b88e8d3e7}
+      - DEBUG=False
+    depends_on:
+      pteahbay-db:
+        condition: service_healthy
+    networks:
+      - khmer-network
+    restart: unless-stopped
+
+  pteahbay-db:
+    image: postgres:15-alpine
+    container_name: pteahbay-db
+    ports:
+      - "3770:5432"
+    environment:
+      - POSTGRES_USER=khmer_user
+      - POSTGRES_PASSWORD=khmer_password
+      - POSTGRES_DB=khmer_food_db
+      - PGDATA=/var/lib/postgresql/data/pgdata
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - khmer-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U khmer_user -h localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  db_data:
+  uploads_data:
+
+networks:
+  khmer-network:
+    driver: bridge
